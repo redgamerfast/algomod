@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -16,12 +16,23 @@ jobs:
           unzip -q algomod.zip -d mod
           rm -rf mdk/src/main/java mdk/src/main/resources/META-INF/mods.toml
           cp -r mod/src/. mdk/src/
-      - name: Compilar
+      - name: Ajustar para a 26.4
         run: |
           cd mdk
           chmod +x gradlew
+          ./gradlew help --no-daemon
+          CLASSE=$(find .gradle "$HOME/.gradle" -name '*.jar' | while read -r j; do unzip -Z1 "$j" 2>/dev/null | grep '/BuiltInClientRegistries\.class$' || true; done | head -n 1)
+          test -n "$CLASSE" || { echo "BuiltInClientRegistries nao encontrada"; exit 1; }
+          CLASSE=${CLASSE%.class}
+          CLASSE=${CLASSE//\//.}
+          echo "Encontrada: $CLASSE"
+          sed -i "s/__CLIENT_REGISTRIES__/$CLASSE/" src/main/java/com/algomod/ClientSetup.java
+      - name: Compilar
+        run: |
+          cd mdk
           ./gradlew build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: algomod-jar
           path: mdk/build/libs/*.jar
+
