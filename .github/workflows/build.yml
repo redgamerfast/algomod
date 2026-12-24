@@ -13,7 +13,10 @@ jobs:
         run: |
           curl -fsSL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/26.4.1-68.0.1/forge-26.4.1-68.0.1-mdk.zip
           unzip -q mdk.zip -d mdk
-          unzip -q algomod.zip -d mod
+          ZIP=$(for z in *.zip; do if unzip -Z1 "$z" | grep 'ClientSetup.java' >/dev/null; then echo "$z"; break; fi; done)
+          test -n "$ZIP" || { echo "O zip novo nao foi enviado ao repositorio"; exit 1; }
+          echo "Usando: $ZIP"
+          unzip -q "$ZIP" -d mod
           rm -rf mdk/src/main/java mdk/src/main/resources/META-INF/mods.toml
           cp -r mod/src/. mdk/src/
       - name: Ajustar para a 26.4
@@ -35,4 +38,3 @@ jobs:
         with:
           name: algomod-jar
           path: mdk/build/libs/*.jar
-
